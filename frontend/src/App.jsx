@@ -20,7 +20,7 @@ export default function App() {
   const [active, setActive] = useState(null);
   const [tool, setTool] = useState('pin');
   const [compare, setCompare] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(true);
   const [pending, setPending] = useState([]);
   const [openCard, setOpenCard] = useState(null);
   const [toast, setToast] = useState(null);
@@ -211,7 +211,7 @@ export default function App() {
   const images = { A: active ? { src: active.images.A.src } : null, B: active?.images.B ? { src: active.images.B.src } : null };
 
   return (
-    <div className="app" onKeyDown={(e) => e.key === 'Escape' && setOpenCard(null)}>
+    <div className={`app ${historyOpen ? 'sidebar-open' : ''}`} onKeyDown={(e) => e.key === 'Escape' && setOpenCard(null)}>
       <Canvas convKey={active?.id || 'none'} images={images} compare={compare} tool={tool} setTool={setTool}
         committed={committed} pending={pending} messages={messages} openCard={openCard} maxAttempts={cfg.maxAttempts}
         defaultBoxPx={settings.boxPx} showOldPins={settings.showOldPins}

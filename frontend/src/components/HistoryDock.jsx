@@ -18,13 +18,13 @@ export default function HistoryDock({ disabled, open, setOpen, compare, setCompa
   return (
     <div className="dock">
       <div className="dock-btns">
-        <button className={`dock-btn glass ${open ? 'on' : ''}`} onClick={() => setOpen(!open)} disabled={disabled} aria-pressed={open} title="تاریخچه گفتگو"><Icon name="history" /><span>تاریخچه</span></button>
+        <button className={`dock-btn glass ${open ? 'on' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="chat-history" title={open ? 'جمع‌کردن پنل گفتگو' : 'بازکردن پنل گفتگو'}><Icon name="history" /><span>{open ? 'جمع‌کردن گفتگو' : 'بازکردن گفتگو'}</span></button>
         <button className={`dock-btn glass ${compare ? 'on' : ''}`} onClick={() => setCompare(!compare)} disabled={disabled} aria-pressed={compare} title="مقایسهٔ دو تصویر"><Icon name="compare" /><span>{compare ? 'مقایسه فعال' : 'تک‌تصویر'}</span></button>
       </div>
       {open && (
-        <section className="island history glass" aria-label="تاریخچه گفتگو">
+        <section id="chat-history" className="island history glass" aria-label="تاریخچه گفتگو">
           <div className="hist-list" ref={list}>
-            {!messages.length && <p className="empty-note">هنوز پرسشی ثبت نشده است. بدون پین‌گذاری هم می‌توانید بپرسید؛ پین‌ها خودکار روی تصویر قرار می‌گیرند.</p>}
+            {!messages.length && <p className="empty-note">هنوز پرسشی ثبت نشده است. می‌توانید بدون پین‌گذاری دربارهٔ تصویر بپرسید.</p>}
             {messages.map((m) => (
               <article key={m.id} className="turn">
                 <button className="bubble user" onClick={() => onFocus(m)}>

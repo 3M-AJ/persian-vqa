@@ -58,6 +58,7 @@ class AnalyzeResponse(BaseModel):
     model: str
     latency_ms: float
     image_url: str
+    boxes: List[Dict[str, Any]] = Field(default_factory=list)
     status: str = "completed"
 
 

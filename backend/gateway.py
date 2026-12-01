@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import math
 import os
 import time
 from typing import Dict, Any, Tuple
@@ -42,14 +43,35 @@ SYSTEM_PROMPT = """شما یک دستیار هوشمند و تخصصی پرسش 
 قوانین الزامی:
 ۱. از حدس زدن و ارائه اطلاعات خارج از تصویر خودداری کنید.
 ۲. در صورت نبود شواهد کافی یا عدم وضوح، در فیلد answer عبارت «قابل تشخیص نیست» را بنویسید.
-۳. خروجی باید حتماً یک شیء معتبر JSON با سه فیلد دقیق زیر باشد:
+۳. خروجی باید حتماً یک شیء معتبر JSON با فیلدهای زیر باشد:
 {
   "answer": "متن پاسخ دقیق و روان به فارسی",
   "confidence": "یکی از مقادیر: مطمئن | نسبتاً مطمئن | نامطمئن",
   "evidence": "توضیح کوتاه درباره بخشی از تصویر که پاسخ بر اساس آن داده شد",
-  "level": 1
+  "level": 1,
+  "boxes": [{"image": "A", "bbox": [100, 200, 400, 600]}]
 }
+مختصات bbox به ترتیب چپ، بالا، راست، پایین و در مقیاس ۰ تا ۱۰۰۰ نسبت به تصویر کامل مشخص‌شده است. فقط برای سوژه‌های مشخص و قابل تشخیص کادر بدهید؛ در غیر این صورت boxes را خالی بگذارید. برای تصویر دوم از B استفاده کنید، نه مختصات نمای نزدیک.
 """
+
+
+def normalize_model_boxes(boxes: Any, slots: set[str]) -> list[dict]:
+    result = []
+    if not isinstance(boxes, list):
+        return result
+    for item in boxes[:20]:
+        if not isinstance(item, dict) or item.get("image") not in slots:
+            continue
+        box = item.get("bbox")
+        if not isinstance(box, list) or len(box) != 4:
+            continue
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1000 for value in box):
+            continue
+        x1, y1, x2, y2 = (value / 1000 for value in box)
+        if x1 >= x2 or y1 >= y2:
+            continue
+        result.append({"image": item["image"], "box": {"x1": x1, "y1": y1, "x2": x2, "y2": y2}})
+    return result
 
 
 async def check_ai_health() -> Tuple[bool, str]:
@@ -275,6 +297,7 @@ async def query_vqa(
                         "evidence": data.get("evidence", "شواهد دیداری مدل"),
                         "level": data.get("level", detected_lvl),
                         "model": model_info,
+                        "boxes": normalize_model_boxes(data.get("boxes"), set(originals)),
                         "latency_ms": round(elapsed_ms, 1)
                     }
         except Exception as exc:

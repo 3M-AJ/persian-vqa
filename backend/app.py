@@ -136,6 +136,7 @@ def format_message_pair(rows: list[dict]) -> list[dict]:
         out.append({
             "id": row["id"], "question": pending_question["content"] if pending_question else "",
             "answer": {"answer": row["content"], "confidence": row.get("confidence"), "evidence": row.get("evidence")},
+            "boxes": meta.get("boxes", []),
             "pins": [{**pin, "group": f"msg-{row['id']}", "pending": False} for pin in pins], "mode": meta.get("mode", "single"),
             "status": "done", "stage": "done", "level": row.get("level"),
             "latencyMs": row.get("latency_ms", 0),
@@ -287,7 +288,8 @@ async def analyze_image_and_question(
         evidence=vqa_result["evidence"],
         level=vqa_result["level"],
         latency_ms=vqa_result["latency_ms"],
-        status="completed"
+        status="completed",
+        metadata_json=json.dumps({"boxes": vqa_result.get("boxes", [])}, ensure_ascii=False)
     )
 
     return AnalyzeResponse(
@@ -302,6 +304,7 @@ async def analyze_image_and_question(
         model=vqa_result["model"],
         latency_ms=vqa_result["latency_ms"],
         image_url=img_url,
+        boxes=vqa_result.get("boxes", []),
         status="completed"
     )
 
@@ -419,12 +422,11 @@ async def ask_followup_question(
         level=vqa_result["level"],
         latency_ms=vqa_result["latency_ms"],
         status="completed",
-        metadata_json=json.dumps({"pins": payload.pins, "mode": payload.mode}, ensure_ascii=False)
+        metadata_json=json.dumps({"pins": payload.pins, "mode": payload.mode, "boxes": vqa_result.get("boxes", [])}, ensure_ascii=False)
     )
 
     pair = {**assistant_msg, "sender": "assistant"}
     question_row = {"id": "", "content": payload.question, "sender": "user"}
-    pair["metadata_json"] = json.dumps({"pins": payload.pins, "mode": payload.mode}, ensure_ascii=False)
     message = format_message_pair([question_row, pair])[0]
     return {"message": message}
 

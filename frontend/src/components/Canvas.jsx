@@ -51,6 +51,12 @@ export default function Canvas(props) {
   }, [rects]);
   const boundsKey = bounds ? `${convKey}|${showB}|${Object.values(bounds).join(',')}` : '';
   useEffect(() => { if (bounds) view.fit(bounds); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [boundsKey]);
+  useEffect(() => {
+    if (!wrap.current || !bounds) return undefined;
+    const observer = new ResizeObserver(() => view.fit(bounds));
+    observer.observe(wrap.current);
+    return () => observer.disconnect();
+  }, [boundsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const allPins = useMemo(() => [...(showOldPins ? committed : committed.filter((p) => p.msgId === openCard?.msgId)), ...pending], [committed, pending, showOldPins, openCard]);
   const visible = allPins.filter((p) => p.image === 'A' || showB);
@@ -72,6 +78,7 @@ export default function Canvas(props) {
   }, [visible, rects]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cardMsg = openCard ? messages.find((m) => m.id === openCard.msgId) : null;
+  const boxMessage = cardMsg || messages.at(-1);
   let anchor = null;
   if (cardMsg && rects.A) {
     const pin = cardMsg.pins.find((p) => p.id === openCard.pinId) || cardMsg.pins[0];
@@ -94,12 +101,12 @@ export default function Canvas(props) {
         <div className="world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
           {rects.A && (
             <ImageNode slot="A" src={images.A.src} rect={rects.A} tool={tool} k={view.k} selectedPinId={openCard?.pinId}
-              pins={visible.filter((p) => p.image === 'A')} defaultBoxPx={defaultBoxPx}
+              pins={visible.filter((p) => p.image === 'A')} boxes={(boxMessage?.boxes || []).filter((b) => b.image === 'A')} defaultBoxPx={defaultBoxPx}
               onAddPin={onAddPin} onUpdatePin={onUpdatePin} onRemovePin={onRemovePin} onPinClick={onPinClick} />
           )}
           {rects.B && images.B && (
             <ImageNode slot="B" src={images.B.src} rect={rects.B} tool={tool} k={view.k} selectedPinId={openCard?.pinId}
-              pins={visible.filter((p) => p.image === 'B')} defaultBoxPx={defaultBoxPx}
+              pins={visible.filter((p) => p.image === 'B')} boxes={(boxMessage?.boxes || []).filter((b) => b.image === 'B')} defaultBoxPx={defaultBoxPx}
               onAddPin={onAddPin} onUpdatePin={onUpdatePin} onRemovePin={onRemovePin} onPinClick={onPinClick} />
           )}
           {rects.B && !images.B && (

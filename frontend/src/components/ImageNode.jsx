@@ -49,7 +49,7 @@ function PinView({ pin, k, nodeRef, selected, onClick, onUpdate, onRemove }) {
   );
 }
 
-export default function ImageNode({ slot, src, rect, tool, k, pins, selectedPinId, defaultBoxPx, onAddPin, onUpdatePin, onRemovePin, onPinClick }) {
+export default function ImageNode({ slot, src, rect, tool, k, pins, boxes = [], selectedPinId, defaultBoxPx, onAddPin, onUpdatePin, onRemovePin, onPinClick }) {
   const ref = useRef(null);
   const drag = useRef(null);
   const [ghost, setGhost] = useState(null);
@@ -97,6 +97,10 @@ export default function ImageNode({ slot, src, rect, tool, k, pins, selectedPinI
       <div className="node-frame" ref={ref}>
         <img src={src} alt={`تصویر ${slot}`} draggable="false" />
         <div className={`hit ${active ? 'active' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; setGhost(null); }} />
+        {boxes.map(({ box }, index) => (
+          <div key={index} className="model-box" aria-label="ناحیه تشخیص‌داده‌شده توسط مدل"
+            style={{ left: `${box.x1 * 100}%`, top: `${box.y1 * 100}%`, width: `${(box.x2 - box.x1) * 100}%`, height: `${(box.y2 - box.y1) * 100}%`, borderWidth: 3 / k }} />
+        ))}
         {pins.map((p) => (
           <PinView key={p.id} pin={p} k={k} nodeRef={ref} selected={p.id === selectedPinId} onClick={onPinClick} onUpdate={onUpdatePin} onRemove={onRemovePin} />
         ))}
